@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Video Slider</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body {
+        margin: 0;
+        background: #0c1234;
+        font-family: "Manrope", sans-serif;
+    }
+
+    .slider-container {
+        width: 100%;
+        overflow: hidden;
+        position: relative;
+        padding: 60px 6px; /* Added 6px horizontal padding */
+        box-sizing: border-box;
+    }
+
+    .slider-track {
+        display: flex;
+        gap: 25px;
+        transition: transform 0.3s ease;
+        will-change: transform;
+        touch-action: pan-y;
+        user-select: none;
+    }
+
+    .slide {
+        flex: 0 0 25%; /* Desktop */
+        color: #E9DEFF;
+    }
+
+    @media (max-width: 1024px) {
+        .slide { 
+            flex: 0 0 50%; 
+        }
+    }
+
+    @media (max-width: 600px) {
+        .slide { 
+            flex: 0 0 100%; 
+        }
+        .slider-container { 
+            padding: 30px 6px; /* Maintain 6px horizontal padding on mobile */
+        }
+        .video-details { 
+            margin-top: 25px; 
+        }
+    }
+
+    /* VIDEO AREA */
+    .video-wrapper {
+        position: relative;
+        width: 100%;
+        padding-top: 177%; /* 9:16 */
+        background: #000;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .poster {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .play-btn {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(255,255,255,0.8);
+        border: none;
+        width: 60px;
+        height: 60px;
+        font-size: 28px;
+        border-radius: 50%;
+        cursor: pointer;
+        z-index: 2;
+    }
+
+    .video-frame {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: none;
+    }
+
+    /* TEXT */
+    .video-details {
+        margin-top: 35px;
+        text-align: center;
+        color: #E9DEFF;
+    }
+    .video-details .name {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 400;
+    }
+    .video-details .location {
+        margin: 5px 0 0;
+        font-size: 15px;
+        opacity: 0.7;
+    }
+
+    /* DOTS */
+    .dots {
+        text-align: center;
+        margin-top: 30px;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .dot {
+        width: 8px;
+        height: 8px;
+        background: rgba(255,255,255,0.25);
+        border-radius: 50%;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .dot.distance-3 {
+        width: 8px;
+        height: 8px;
+        background: rgba(255,255,255,0.25);
+        border-radius: 50%;
+    }
+    .dot.distance-2 {
+        width: 10px;
+        height: 10px;
+        background: rgba(255,255,255,0.45);
+        border-radius: 50%;
+    }
+    .dot.distance-1 {
+        width: 12px;
+        height: 12px;
+        background: rgba(255,255,255,0.7);
+        border-radius: 50%;
+    }
+    .dot.distance-0 {
+        width: 14px;
+        height: 14px;
+        background: rgba(255,255,255,0.9);
+        border-radius: 10px;
+    }
+    
+    /* Hide dots beyond the first 5 on desktop */
+    @media (min-width: 1025px) {
+        .dot.hidden {
+            display: none;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="slider-container">
+    <div class="slider-track"></div>
+    <div class="dots"></div>
+</div>
+
+<script>
+/* ---------------- DATA ARRAY ---------------- */
+const sliderData = [
+    {
+        name: "Keisha Allen",
+        location: "Chicago, Illinois",
+        poster: "https://picsum.photos/500/900?1",
+        video: "https://www.dailymotion.com/embed/video/x9tpzek"
+    },
+    {
+        name: "Keisha Allen",
+        location: "Chicago, Illinois",
+        poster: "https://picsum.photos/500/900?1",
+        video: "https://www.dailymotion.com/embed/video/x9tpzek"
+    },
+    {
+        name: "Keisha Allen",
+        location: "Chicago, Illinois",
+        poster: "https://picsum.photos/500/900?1",
+        video: "https://www.dailymotion.com/embed/video/x9tpzek"
+    },
+    {
+        name: "Ava Robinson",
+        location: "Los Angeles, California",
+        poster: "https://picsum.photos/500/900?2",
+        video: "https://www.dailymotion.com/embed/video/x9tpzek"
+    },
+    {
+        name: "Lina Cho",
+        location: "Irvine, California",
+        poster: "https://picsum.photos/500/900?3",
+        video: "https://www.dailymotion.com/embed/video/x9tpzek"
+    },
+    {
+        name: "Lina Cho",
+        location: "Irvine, California",
+        poster: "https://picsum.photos/500/900?3",
+        video: "https://www.dailymotion.com/embed/video/x9tpzek"
+    },
+    {
+        name: "Lina Cho",
+        location: "Irvine, California",
+        poster: "https://picsum.photos/500/900?3",
+        video: "https://www.dailymotion.com/embed/video/x9tpzek"
+    },
+    {
+        name: "Emily Harris",
+        location: "Galveston, Texas",
+        poster: "https://picsum.photos/500/900?4",
+        video: "https://www.dailymotion.com/embed/video/x9tpzek"
+    }
+];
+
+/* ----------- GENERATE HTML FROM ARRAY ------------ */
+const container = document.querySelector('.slider-container');
+const track = document.querySelector('.slider-track');
+const dots = document.querySelector('.dots');
+
+sliderData.forEach((item, index) => {
+    track.innerHTML += `
+        <div class="slide">
+            <div class="video-wrapper">
+                <img class="poster" src="${item.poster}">
+                <button class="play-btn">▶</button>
+                <iframe class="video-frame"
+                    data-video="${item.video}"
+                    allow="autoplay; fullscreen; picture-in-picture"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen>
+                </iframe>
+            </div>
+            <div class="video-details">
+                <h3 class="name">${item.name}</h3>
+                <p class="location">${item.location}</p>
+            </div>
+        </div>`;
+});
+
+/* ---------------- SLIDER CONFIG ---------------- */
+const gap = 25; // matches CSS gap
+let slidesPerView = 4; // default desktop
+let slideWidth = 0;
+let slides = Array.from(document.querySelectorAll('.slide'));
+let dotElements = [];
+
+let index = 0;
+let currentTranslate = 0;
+let prevTranslate = 0;
+let isDragging = false;
+let startX = 0;
+let startY = 0;
+let lastX = 0;
+let lastTime = 0;
+let velocity = 0;
+let rafId = null;
+let rafX = 0;
+const flickThreshold = 0.25;
+const snapThreshold = 0.25;
+let axisLocked = false;
+let isHorizontal = false;
+let playingIndex = null;
+let transitionMonitorId = null;
+let transitionMonitorStart = 0;
+
+function getClientX(e) {
+    if (e.type.startsWith('touch')) return e.touches[0].clientX;
+    return e.clientX;
+}
+function getClientY(e) {
+    if (e.type.startsWith('touch')) return e.touches[0].clientY;
+    return e.clientY;
+}
+
+function updateLayout() {
+    const w = window.innerWidth;
+    if (w <= 600) slidesPerView = 1.4; // mobile: 1 and less than half
+    else if (w <= 1024) slidesPerView = 2.5; // tablet: 2 and half
+    else slidesPerView = 3.5; // desktop: 3 and half
+
+    // compute slideWidth so that we can show fractional slides
+    slideWidth = (container.clientWidth - gap * (slidesPerView - 1)) / slidesPerView;
+    slides.forEach(s => {
+        s.style.flex = `0 0 ${slideWidth}px`;
+    });
+
+    // re-calc limits and reposition to current index (respect bounds)
+    clampIndex();
+    moveToSlide(index, true);
+    
+    // Update dots visibility
+    updateDotsVisibility();
+}
+
+function updateDotsVisibility() {
+    // Clear existing dots
+    dots.innerHTML = '';
+    
+    // Show only first 5 dots on desktop
+    const maxVisibleDots = window.innerWidth > 1024 ? 5 : slides.length;
+    
+    for (let i = 0; i < Math.min(maxVisibleDots, slides.length); i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        if (i === index) {
+            dot.classList.add('distance-0');
+        } else {
+            const dist = Math.min(3, Math.abs(i - index));
+            dot.classList.add(`distance-${dist}`);
+        }
+        dot.addEventListener('click', () => moveToSlide(i));
+        dots.appendChild(dot);
+    }
+    
+    // Update dot elements array
+    dotElements = Array.from(dots.querySelectorAll('.dot'));
+}
+
+function totalTrackWidth() {
+    return slides.length * slideWidth + (slides.length - 1) * gap;
+}
+
+function clampIndex() {
+    const total = totalTrackWidth();
+    const maxIndex = Math.max(0, Math.ceil((total - container.clientWidth) / (slideWidth + gap)));
+    index = Math.max(0, Math.min(index, maxIndex));
+}
+
+function clampTranslate(x) {
+    const total = totalTrackWidth();
+    const minTranslate = Math.min(0, container.clientWidth - total);
+    return Math.max(minTranslate, Math.min(0, x));
+}
+
+function setTranslate(x, withTransition = false) {
+    if (withTransition) {
+        track.style.transition = 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
+        void track.offsetWidth;
+    } else {
+        track.style.transition = 'none';
+    }
+    track.style.transform = `translate3d(${x}px, 0, 0)`;
+}
+
+function scheduleTranslate(x) {
+    rafX = x;
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => {
+        setTranslate(rafX, false);
+        rafId = null;
+    });
+}
+
+function cancelDragAnimation() {
+    if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+    }
+}
+
+function moveToSlide(i, immediate = false) {
+    // compute index bounds
+    index = i;
+    clampIndex();
+
+    const target = clampTranslate(-index * (slideWidth + gap));
+    currentTranslate = target;
+    prevTranslate = currentTranslate;
+    setTranslate(currentTranslate, !immediate);
+    if (!immediate) monitorVisibilityDuringTransition();
+
+    // update dots
+    updateDotsVisibility();
+    
+    // update video playback based on visibility
+    updateVideoPlayback();
+}
+
+/* ---------------- DRAG / SWIPE LOGIC (pointer events) ---------------- */
+track.addEventListener('pointerdown', onPointerDown);
+window.addEventListener('pointermove', onPointerMove, { passive: false });
+window.addEventListener('pointerup', onPointerUp);
+window.addEventListener('pointercancel', onPointerUp);
+
+function onPointerDown(e) {
+    // only left mouse or touch/pen
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('.play-btn') || e.target.closest('.video-frame')) return;
+
+    isDragging = true;
+    e.preventDefault();
+    cancelDragAnimation();
+    startX = getClientX(e);
+    startY = getClientY(e);
+    lastX = startX;
+    lastTime = Date.now();
+    prevTranslate = currentTranslate;
+    velocity = 0;
+    axisLocked = false;
+    isHorizontal = false;
+
+    track.setPointerCapture && track.setPointerCapture(e.pointerId);
+}
+
+function onPointerMove(e) {
+    if (!isDragging) return;
+    const x = getClientX(e);
+    const y = getClientY(e);
+    const dx = x - startX;
+    const dy = y - startY;
+
+    if (!axisLocked) {
+        if (Math.abs(dx) > Math.abs(dy) + 5) {
+            axisLocked = true;
+            isHorizontal = true;
+        } else if (Math.abs(dy) > Math.abs(dx) + 5) {
+            isDragging = false;
+            track.releasePointerCapture && e.pointerId && track.releasePointerCapture(e.pointerId);
+            return;
+        } else {
+            return;
+        }
+    }
+
+    if (!isHorizontal) return;
+    currentTranslate = clampTranslate(prevTranslate + dx);
+    scheduleTranslate(currentTranslate);
+
+    // Update video playback based on visibility during drag
+    updateVideoPlayback();
+
+    const now = Date.now();
+    const dt = Math.max(1, now - lastTime);
+    const vx = (x - lastX) / dt; // px per ms
+    // simple low-pass filter
+    velocity = velocity * 0.8 + vx * 0.2;
+    lastX = x;
+    lastTime = now;
+}
+
+function onPointerUp(e) {
+    if (!isDragging) return;
+    isDragging = false;
+    cancelDragAnimation();
+
+    // decide target index: snap to nearest, adjust for flick
+    let proposed = Math.round((-currentTranslate) / (slideWidth + gap));
+    if (Math.abs(velocity) > flickThreshold) {
+        proposed += (velocity < 0 ? 1 : -1);
+    }
+    index = proposed;
+
+    moveToSlide(index);
+    track.releasePointerCapture && e.pointerId && track.releasePointerCapture(e.pointerId);
+}
+
+/* ---------------- VIDEO PLAYBACK LOGIC ---------------- */
+function isSlideVisible(slideIndex) {
+    const slide = slides[slideIndex];
+    if (!slide) return false;
+    
+    const slideRect = slide.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    
+    // Check if slide is at least partially visible in the container
+    return (
+        slideRect.right > containerRect.left &&
+        slideRect.left < containerRect.right
+    );
+}
+
+function updateVideoPlayback() {
+    if (playingIndex !== null && !isSlideVisible(playingIndex)) {
+        stopVideos();
+    }
+}
+
+function stopTransitionMonitor() {
+    if (transitionMonitorId) {
+        cancelAnimationFrame(transitionMonitorId);
+        transitionMonitorId = null;
+    }
+}
+
+function monitorVisibilityDuringTransition() {
+    transitionMonitorStart = performance.now();
+    const loop = () => {
+        transitionMonitorId = requestAnimationFrame(() => {
+            if (playingIndex !== null && !isSlideVisible(playingIndex)) {
+                stopVideos();
+                stopTransitionMonitor();
+                return;
+            }
+            if (performance.now() - transitionMonitorStart > 1200 || track.style.transition === 'none') {
+                stopTransitionMonitor();
+                return;
+            }
+            loop();
+        });
+    };
+    loop();
+}
+
+function playVideo(slideIndex) {
+    const slide = slides[slideIndex];
+    if (!slide) return;
+    
+    const poster = slide.querySelector('.poster');
+    const frame = slide.querySelector('.video-frame');
+    const playBtn = slide.querySelector('.play-btn');
+    
+    // Set the source to ensure playback
+    const url = frame.dataset.video;
+    const params = 'autoplay=1&mute=1&controls=1&queue-enable=false';
+    const src = url + (url.includes('?') ? '&' : '?') + params;
+    
+    // Force reload to avoid stale black frames
+    frame.src = '';
+    frame.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+    frame.src = src;
+    
+    frame.style.display = 'block';
+    poster.style.display = 'none';
+    playBtn.style.display = 'none';
+    playingIndex = slideIndex;
+}
+
+function stopVideos() {
+    document.querySelectorAll('.video-frame').forEach(f => {
+        f.style.display = 'none';
+        f.src = '';
+    });
+    document.querySelectorAll('.poster').forEach(p => p.style.display = 'block');
+    document.querySelectorAll('.play-btn').forEach(btn => btn.style.display = 'block');
+    playingIndex = null;
+}
+
+function attachPlayButtons() {
+    // re-query slides in case layout changed
+    slides = Array.from(document.querySelectorAll('.slide'));
+    document.querySelectorAll('.play-btn').forEach((btn, i) => {
+        btn.addEventListener('click', () => {
+            stopVideos();
+            playVideo(i);
+        });
+    });
+}
+
+attachPlayButtons();
+
+/* ---------------- INITIALIZE ---------------- */
+window.addEventListener('load', () => {
+    updateLayout();
+});
+window.addEventListener('resize', () => {
+    // small debounce
+    clearTimeout(window._sliderResize);
+    window._sliderResize = setTimeout(updateLayout, 80);
+});
+
+// expose for debugging (optional)
+window._slider = { moveToSlide, updateVideoPlayback };
+</script>
+
+</body>
+</html>
